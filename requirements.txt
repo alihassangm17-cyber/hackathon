@@ -7,4 +7,5 @@ rapidfuzz==3.14.7
 pillow==12.3.0
 pytest==9.2.0
 pytest-django==4.14.0
+requests==2.34.2
 ruff==0.17.6

@@ -49,19 +49,33 @@
     </div>
 
     <div class="mt-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
-        <button
-            class="btn btn-sm btn-outline-light"
-            type="button"
-            data-bs-toggle="collapse"
-            data-bs-target="#advancedFeedFilters"
-            aria-expanded="{% if filters.subcategory or filters.brand_model or filters.color or filters.location or filters.date_from or filters.date_to %}true{% else %}false{% endif %}"
-        >
-            More Filters (Subcategory, Brand, Color, Location, Dates)
-        </button>
+        <div class="d-flex align-items-center gap-3 flex-wrap">
+            <button
+                class="btn btn-sm btn-outline-light"
+                type="button"
+                data-bs-toggle="collapse"
+                data-bs-target="#advancedFeedFilters"
+                aria-expanded="{% if filters.subcategory or filters.brand_model or filters.color or filters.location or filters.date_from or filters.date_to %}true{% else %}false{% endif %}"
+            >
+                More Filters (Subcategory, Brand, Color, Location, Dates)
+            </button>
+            {% if ai_configured %}
+                <span class="badge pm-badge-accent">Gemini AI Smart Search Active</span>
+            {% endif %}
+        </div>
         {% if has_active_filters %}
             <a href="{% url 'lost-feed' %}" class="small text-warning text-decoration-none pm-mono">Reset Filters &times;</a>
         {% endif %}
     </div>
+
+    {% if ai_expansion.keywords %}
+        <div class="mt-2 small text-muted pm-mono">
+            AI expanded terms:
+            {% for kw in ai_expansion.keywords %}
+                <span class="badge pm-subcard ms-1">{{ kw }}</span>
+            {% endfor %}
+        </div>
+    {% endif %}
 
     <div
         class="collapse {% if filters.subcategory or filters.brand_model or filters.color or filters.location or filters.date_from or filters.date_to %}show{% endif %} mt-3 pt-3 border-top border-secondary border-opacity-25"
@@ -137,6 +151,14 @@
                         </div>
 
                         <h2 class="h5 fw-bold mb-2">{{ report.title }}</h2>
+                        {% if item.ai_relevance %}
+                            <div class="mb-2 small">
+                                <span class="badge bg-info text-dark">AI Match {{ item.ai_relevance.score }}%</span>
+                                {% if item.ai_relevance.reason %}
+                                    <span class="text-muted ms-1">{{ item.ai_relevance.reason }}</span>
+                                {% endif %}
+                            </div>
+                        {% endif %}
                         <p class="small text-muted mb-3">{{ report.description|truncatewords:22 }}</p>
 
                         <div class="small mb-3 text-muted">

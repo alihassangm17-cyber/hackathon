@@ -26,10 +26,12 @@ from reports.forms import (
     TrackifyRegistrationForm,
 )
 from reports.models import FraudLevel, Match, Notification, Report
+from reports.services.ai_reranker import is_gemini_configured
 from reports.services.feed import (
     can_display_feed_image,
-    filter_lost_feed_queryset,
     get_eligible_lost_feed_queryset,
+    rerank_feed_page,
+    search_lost_feed,
 )
 from reports.services.notifications import (
     get_unread_count,
@@ -233,21 +235,23 @@ def protected_media_view(request, path: str):
 
 @login_required
 def lost_feed_view(request):
-    """Searchable, filterable, paginated Lost Items Discovery Feed."""
-    base_qs = get_eligible_lost_feed_queryset()
-    filtered_qs = filter_lost_feed_queryset(base_qs, request.GET)
+    """Searchable, filterable, paginated Lost Items Discovery Feed with optional AI assist."""
+    filtered_qs, ai_expansion = search_lost_feed(request.GET)
 
     paginator = Paginator(filtered_qs, 12)
     page_number = request.GET.get("page")
     page_obj = paginator.get_page(page_number)
+
+    page_reports, relevance_by_id = rerank_feed_page(list(page_obj.object_list), request.GET)
 
     feed_items = [
         {
             "report": item,
             "show_image": can_display_feed_image(item),
             "is_own_report": item.reporter_id == request.user.id,
+            "ai_relevance": relevance_by_id.get(item.pk),
         }
-        for item in page_obj.object_list
+        for item in page_reports
     ]
 
     preserved_params = request.GET.copy()
@@ -285,6 +289,9 @@ def lost_feed_view(request):
         },
         "active_query": active_query,
         "has_active_filters": has_active_filters,
+        "ai_configured": is_gemini_configured(),
+        "ai_enabled_for_query": request.GET.get("ai") != "0" and is_gemini_configured(),
+        "ai_expansion": ai_expansion,
     }
     return render(request, "feed/lost_feed.html", context)
 

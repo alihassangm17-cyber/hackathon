@@ -124,8 +124,11 @@ Evaluates a rolled-back labelled prototype dataset (`7` positive multi-category 
 
 *(Note: Prototype benchmark metrics reflect this 14-pair curated evaluation suite and are not a claim of production generalization.)*
 
-### Future Gemini AI Reranker Extension (`reports/services/ai_reranker.py`)
-`rerank_candidates(source_report, candidate_results)` currently returns the deterministic ranking unchanged (`ai_enabled=False`) without requiring an API key or making external calls. Future integration will only rerank the top 3–5 deterministic shortlisted candidates and will never override hard gates, establish ownership, or expose private verification/contact/sensitive document data.
+### Gemini AI Integration (`reports/services/ai_reranker.py`)
+When `GEMINI_ENABLED=True` and `GEMINI_API_KEY` is configured in `.env` (default model: `gemini-3.5-flash-lite`), Trackify integrates Gemini AI across both core pipelines while preserving strict privacy and deterministic fallbacks:
+1. **Matching Shortlist Reranking (`rerank_candidates`)**: Evaluates the top 5 deterministic candidates semantically (plus eligible non-sensitive images only), records `ai_assessment` (`semantic_score`, `supporting_evidence`, `contradictions`, `summary`) inside `Match.attribute_scores`, and refines ordering without overwriting `Match.score`, overriding eligibility gates, or declaring ownership.
+2. **Discovery Feed Smart Search (`expand_feed_search_query` & `rerank_feed_items`)**: Expands natural-language feed search queries (`q`) into synonym keywords for Django ORM `Q` filtering and ranks the current feed page by semantic relevance (`?ai=0` disables AI for a request).
+3. **Privacy & Fallback Guardrails**: Reporter emails, contact notes, verification questions, claim answers, fraud metadata, and `DOCUMENTS`/`PAYMENT_CARDS`/`CASH`/`WALLETS` images are never sent to Gemini. Any timeout or API error falls back automatically to deterministic ranking.
 
 ### Lost Items Discovery Feed
 - **Web Routes:** `/feed/` (search `q`, category, subcategory, brand/model, color, location, date range, sort, 12/page pagination) and `/feed/<id>/` (safe community details).

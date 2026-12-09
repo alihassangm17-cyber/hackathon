@@ -375,6 +375,7 @@ class FeedLostReportSerializer(serializers.ModelSerializer):
     display_category = serializers.CharField(read_only=True)
     feed_image_url = serializers.SerializerMethodField()
     is_own_report = serializers.SerializerMethodField()
+    ai_relevance = serializers.SerializerMethodField()
 
     class Meta:
         model = Report
@@ -396,8 +397,12 @@ class FeedLostReportSerializer(serializers.ModelSerializer):
             "created_at",
             "feed_image_url",
             "is_own_report",
+            "ai_relevance",
         )
         read_only_fields = fields
+
+    def get_ai_relevance(self, obj: Report):
+        return getattr(obj, "_ai_relevance", None)
 
     def get_feed_image_url(self, obj: Report) -> str | None:
         if not can_display_feed_image(obj):

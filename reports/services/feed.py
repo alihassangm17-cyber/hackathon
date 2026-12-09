@@ -1,12 +1,18 @@
-"""Shared queryset, filtering, and privacy rules for the Lost Items Discovery Feed."""
+"""Shared queryset, filtering, AI-assisted search, and privacy rules for the Discovery Feed."""
 
 from __future__ import annotations
 
 from datetime import date
+from typing import Any
 
 from django.db.models import Q, QuerySet
 
 from reports.models import FraudLevel, Report
+from reports.services.ai_reranker import (
+    expand_feed_search_query,
+    is_gemini_configured,
+    rerank_feed_items,
+)
 
 FEED_HIDDEN_IMAGE_CATEGORIES = frozenset(
     {
@@ -58,22 +64,34 @@ def _parse_iso_date(raw_value: str | None) -> date | None:
         return None
 
 
-def filter_lost_feed_queryset(queryset: QuerySet[Report], params) -> QuerySet[Report]:
-    """Apply ORM-level search, attribute filters, date bounds, and sorting."""
+def _build_text_q(term: str) -> Q:
+    return (
+        Q(title__icontains=term)
+        | Q(description__icontains=term)
+        | Q(category__icontains=term)
+        | Q(item_subcategory__icontains=term)
+        | Q(custom_category__icontains=term)
+        | Q(brand_model__icontains=term)
+        | Q(color__icontains=term)
+        | Q(material__icontains=term)
+        | Q(distinctive_features__icontains=term)
+        | Q(location__icontains=term)
+    )
+
+
+def filter_lost_feed_queryset(
+    queryset: QuerySet[Report],
+    params,
+    ai_expansion: dict[str, Any] | None = None,
+) -> QuerySet[Report]:
+    """Apply ORM-level search (with optional AI keyword expansion), filters, and sorting."""
     q = (params.get("q") or "").strip()
     if q:
-        queryset = queryset.filter(
-            Q(title__icontains=q)
-            | Q(description__icontains=q)
-            | Q(category__icontains=q)
-            | Q(item_subcategory__icontains=q)
-            | Q(custom_category__icontains=q)
-            | Q(brand_model__icontains=q)
-            | Q(color__icontains=q)
-            | Q(material__icontains=q)
-            | Q(distinctive_features__icontains=q)
-            | Q(location__icontains=q)
-        )
+        search_q = _build_text_q(q)
+        if ai_expansion:
+            for kw in ai_expansion.get("keywords") or []:
+                search_q |= _build_text_q(kw)
+        queryset = queryset.filter(search_q)
 
     category = (params.get("category") or "").strip()
     valid_categories = {choice for choice, _ in Report.Category.choices}
@@ -111,3 +129,40 @@ def filter_lost_feed_queryset(queryset: QuerySet[Report], params) -> QuerySet[Re
         queryset = queryset.order_by("-created_at")
 
     return queryset
+
+
+def search_lost_feed(params, use_ai: bool = True) -> tuple[QuerySet[Report], dict[str, Any]]:
+    """Build filtered feed queryset with optional Gemini query expansion."""
+    base_qs = get_eligible_lost_feed_queryset()
+    q = (params.get("q") or "").strip()
+    ai_requested = use_ai and params.get("ai") != "0" and is_gemini_configured()
+
+    expansion: dict[str, Any] = {
+        "ai_enabled": False,
+        "keywords": [],
+        "suggested_categories": [],
+    }
+    if q and ai_requested:
+        expansion = expand_feed_search_query(q)
+
+    filtered = filter_lost_feed_queryset(base_qs, params, ai_expansion=expansion)
+    return filtered, expansion
+
+
+def rerank_feed_page(
+    reports: list[Report],
+    params,
+    use_ai: bool = True,
+) -> tuple[list[Report], dict[int, dict[str, Any]]]:
+    """Optionally rerank the current page of feed items by semantic relevance to `q`."""
+    q = (params.get("q") or "").strip()
+    ai_requested = use_ai and params.get("ai") != "0" and is_gemini_configured()
+    if not q or not reports or not ai_requested:
+        return reports, {}
+
+    reranked_out = rerank_feed_items(q, reports)
+    relevance_by_id = reranked_out.get("relevance_by_id") or {}
+    for item in reranked_out["reports"]:
+        if item.pk in relevance_by_id:
+            item._ai_relevance = relevance_by_id[item.pk]
+    return reranked_out["reports"], relevance_by_id

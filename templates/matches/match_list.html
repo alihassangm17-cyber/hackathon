@@ -52,10 +52,15 @@
                             <div class="small fw-semibold text-muted mb-1">Attribute Score Breakdown</div>
                             <div class="d-flex flex-wrap gap-1">
                                 {% for attr, val in match.attribute_scores.items %}
-                                    {% if attr != "visual_breakdown" %}
+                                    {% if attr != "visual_breakdown" and attr != "ai_assessment" %}
                                         <span class="badge pm-subcard">{{ attr }}: {{ val }}</span>
                                     {% endif %}
                                 {% endfor %}
+                                {% if match.attribute_scores.ai_assessment %}
+                                    <span class="badge bg-info text-dark">
+                                        AI semantic: {{ match.attribute_scores.ai_assessment.semantic_score }}
+                                    </span>
+                                {% endif %}
                             </div>
                         </div>
                     {% endif %}

@@ -34,8 +34,8 @@ from reports.serializers import (
     UserSafeSerializer,
 )
 from reports.services.feed import (
-    filter_lost_feed_queryset,
-    get_eligible_lost_feed_queryset,
+    rerank_feed_page,
+    search_lost_feed,
 )
 from reports.services.notifications import (
     mark_all_notifications_read,
@@ -490,6 +490,11 @@ class LostFeedListAPIView(generics.ListAPIView):
                 str,
                 description="Sort order: '-created_at' (default) or 'created_at'",
             ),
+            OpenApiParameter(
+                "ai",
+                str,
+                description="Set '0' to disable Gemini AI semantic search/reranking for this request",
+            ),
         ]
     )
     def get(self, request, *args, **kwargs):
@@ -498,5 +503,16 @@ class LostFeedListAPIView(generics.ListAPIView):
     def get_queryset(self):
         if getattr(self, "swagger_fake_view", False):
             return Report.objects.none()
-        base = get_eligible_lost_feed_queryset()
-        return filter_lost_feed_queryset(base, self.request.query_params)
+        qs, _ = search_lost_feed(self.request.query_params)
+        return qs
+
+    def list(self, request, *args, **kwargs):
+        queryset = self.filter_queryset(self.get_queryset())
+        page = self.paginate_queryset(queryset)
+        if page is not None:
+            reranked, _ = rerank_feed_page(list(page), request.query_params)
+            serializer = self.get_serializer(reranked, many=True)
+            return self.get_paginated_response(serializer.data)
+        reranked, _ = rerank_feed_page(list(queryset), request.query_params)
+        serializer = self.get_serializer(reranked, many=True)
+        return Response(serializer.data)

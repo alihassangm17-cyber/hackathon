@@ -10,6 +10,10 @@ env = environ.Env(
     DEBUG=(bool, False),
     ALLOWED_HOSTS=(list, ["localhost", "127.0.0.1"]),
     TIME_ZONE=(str, "UTC"),
+    GEMINI_ENABLED=(bool, False),
+    GEMINI_API_KEY=(str, ""),
+    GEMINI_MODEL=(str, "gemini-3.5-flash-lite"),
+    GEMINI_TIMEOUT_SECONDS=(int, 12),
 )
 
 env_file = BASE_DIR / ".env"
@@ -135,3 +139,8 @@ SPECTACULAR_SETTINGS = {
         "FraudLevelEnum": "reports.models.FraudLevel",
     },
 }
+
+GEMINI_ENABLED = env("GEMINI_ENABLED")
+GEMINI_API_KEY = env("GEMINI_API_KEY")
+GEMINI_MODEL = env("GEMINI_MODEL")
+GEMINI_TIMEOUT_SECONDS = env("GEMINI_TIMEOUT_SECONDS")
