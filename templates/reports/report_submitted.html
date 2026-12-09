@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+
+{% block title %}Report Submitted — Trackify{% endblock %}
+
+{% block content %}
+<div class="card p-4 mb-4">
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+        <div>
+            <span class="badge {% if report.report_type == 'LOST' %}bg-danger{% else %}bg-success{% endif %} mb-2">
+                {{ report.report_type }} REPORT
+            </span>
+            <h1 class="h4 fw-bold mb-1">{{ report.title }}</h1>
+            <p class="text-muted mb-2">
+                {{ report.display_category }}{% if report.item_subcategory %} &mdash; {{ report.item_subcategory }}{% endif %}
+                &bull; {{ report.location }}
+            </p>
+        </div>
+        <div class="text-end">
+            <span class="badge bg-secondary">Status: {{ report.status }}</span>
+            <span class="badge {% if report.fraud_level == 'HIGH' %}bg-danger{% elif report.fraud_level == 'MEDIUM' %}bg-warning text-dark{% else %}bg-success{% endif %}">
+                Risk: {{ report.fraud_level }} ({{ report.fraud_score }})
+            </span>
+        </div>
+    </div>
+
+    {% if report.fraud_level == 'HIGH' and not report.fraud_reviewed %}
+        <div class="alert alert-danger mt-3 mb-0">
+            <strong>Staff Review Required:</strong> Your report was saved, but heuristic checks flagged it as HIGH risk,
+            so automatic matching is paused until a staff member clears it in Django Admin.
+            {% if report.fraud_reasons %}
+                <ul class="mb-0 mt-2">
+                    {% for reason in report.fraud_reasons %}
+                        <li>{{ reason }}</li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        </div>
+    {% elif matching_error %}
+        <div class="alert alert-warning mt-3 mb-0">{{ matching_error }}</div>
+    {% endif %}
+</div>
+
+<div class="card p-4">
+    <h2 class="h5 fw-bold mb-3">Automatic Matching Results</h2>
+    {% if report.report_type == 'FOUND' %}
+        <p class="text-muted mb-0">
+            {% if suggestions %}
+                {{ suggestions|length }} potential match(es) were identified and the lost-item owner(s) have been notified to verify ownership.
+                You will be notified once an owner submits a verification claim.
+            {% else %}
+                No matching lost reports met the similarity threshold right now. You will be notified if an owner claims a match.
+            {% endif %}
+        </p>
+    {% else %}
+        {% if suggestions %}
+            <div class="row g-3">
+                {% for match in suggestions %}
+                    <div class="col-md-6">
+                        <div class="card p-3 h-100">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="badge pm-badge-accent score-pill">{{ match.score }}% &mdash; {{ match.match_level }}</span>
+                                <span class="badge bg-secondary">{{ match.status }}</span>
+                            </div>
+                            <h3 class="h6 fw-bold mb-1">{{ match.found_report.title }}</h3>
+                            <p class="small text-muted mb-2">{{ match.found_report.location }}</p>
+                            {% if match.matching_reasons %}
+                                <ul class="small mb-3">
+                                    {% for reason in match.matching_reasons %}
+                                        <li>{{ reason }}</li>
+                                    {% endfor %}
+                                </ul>
+                            {% endif %}
+                            <a href="{% url 'match-detail' match.pk %}" class="btn btn-sm btn-primary mt-auto">Review &amp; Verify Match</a>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p class="text-muted mb-0">
+                No eligible found reports met the matching threshold yet. Trackify will evaluate new found reports automatically.
+            </p>
+        {% endif %}
+    {% endif %}
+
+    <div class="mt-4 d-flex gap-2">
+        <a href="{% url 'my-reports' %}" class="btn btn-outline-primary">Go to My Reports</a>
+        <a href="{% url 'match-list' %}" class="btn btn-outline-secondary">View Matches</a>
+    </div>
+</div>
+{% endblock %}

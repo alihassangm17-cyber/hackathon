@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+
+{% block title %}My Reports — Trackify{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="h3 fw-bold mb-1">My Reports</h1>
+        <p class="text-muted mb-0">All lost and found reports you have submitted.</p>
+    </div>
+    <a href="{% url 'report-create' %}" class="btn btn-primary">+ New Report</a>
+</div>
+
+{% if reports %}
+    <div class="card">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Photo</th>
+                        <th>Item Title</th>
+                        <th>Type</th>
+                        <th>Category</th>
+                        <th>Event Date</th>
+                        <th>Status</th>
+                        <th>Risk</th>
+                        <th>Created</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for report in reports %}
+                        <tr>
+                            <td>
+                                {% if report.image %}
+                                    <img src="{{ report.image.url }}" alt="{{ report.title }}" class="report-thumb">
+                                {% else %}
+                                    <span class="text-muted small">None</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <strong>{{ report.title }}</strong>
+                                <div class="small text-muted">{{ report.location }}</div>
+                            </td>
+                            <td>
+                                <span class="badge {% if report.report_type == 'LOST' %}bg-danger{% else %}bg-success{% endif %}">
+                                    {{ report.report_type }}
+                                </span>
+                            </td>
+                            <td>
+                                {{ report.display_category }}
+                                {% if report.item_subcategory %}
+                                    <div class="small text-muted">{{ report.item_subcategory }}</div>
+                                {% endif %}
+                                {% if report.is_sensitive_category %}
+                                    <span class="badge bg-warning text-dark mt-1">Sensitive</span>
+                                {% endif %}
+                            </td>
+                            <td class="small">{{ report.event_datetime|date:"M d, Y H:i" }}</td>
+                            <td><span class="badge bg-secondary">{{ report.status }}</span></td>
+                            <td>
+                                <span class="badge {% if report.fraud_level == 'HIGH' %}bg-danger{% elif report.fraud_level == 'MEDIUM' %}bg-warning text-dark{% else %}bg-success{% endif %}">
+                                    {{ report.fraud_level }}
+                                </span>
+                            </td>
+                            <td class="small text-muted">{{ report.created_at|date:"M d, Y H:i" }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+{% else %}
+    <div class="card p-4 text-center">
+        <p class="text-muted mb-3">You have not submitted any reports yet.</p>
+        <a href="{% url 'report-create' %}" class="btn btn-primary">Submit Your First Report</a>
+    </div>
+{% endif %}
+{% endblock %}

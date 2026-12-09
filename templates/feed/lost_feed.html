@@ -1,0 +1,235 @@
+{% extends "base.html" %}
+
+{% block title %}Discover Lost Items — Trackify{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-end flex-wrap gap-3 mb-4 pb-3 border-bottom border-secondary border-opacity-25">
+    <div>
+        <div class="pm-eyebrow mb-1">Community Discovery Feed</div>
+        <h1 class="h2 fw-bold mb-1" style="letter-spacing: -0.02em;">Discover Lost Items</h1>
+        <p class="text-muted mb-0">
+            Browse items reported missing by your community. Recognize something? Help reunite it with its owner.
+        </p>
+    </div>
+    <a href="{% url 'report-create' %}" class="pm-btn-outline">+ Report an Item <span>&rarr;</span></a>
+</div>
+
+<form method="get" action="{% url 'lost-feed' %}" class="card p-4 mb-4">
+    <div class="row g-3 align-items-end">
+        <div class="col-lg-5">
+            <label for="feed-search-q" class="form-label">Search Lost Items</label>
+            <input
+                type="text"
+                id="feed-search-q"
+                name="q"
+                value="{{ filters.q }}"
+                class="form-control"
+                placeholder="Search title, description, brand, color, material, location..."
+            >
+        </div>
+        <div class="col-md-6 col-lg-3">
+            <label for="feed-category" class="form-label">Category</label>
+            <select id="feed-category" name="category" class="form-select">
+                <option value="">All Categories</option>
+                {% for value, label in categories %}
+                    <option value="{{ value }}" {% if filters.category == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-6 col-lg-2">
+            <label for="feed-ordering" class="form-label">Sort</label>
+            <select id="feed-ordering" name="ordering" class="form-select">
+                <option value="-created_at" {% if filters.ordering != 'created_at' %}selected{% endif %}>Newest First</option>
+                <option value="created_at" {% if filters.ordering == 'created_at' %}selected{% endif %}>Oldest First</option>
+            </select>
+        </div>
+        <div class="col-lg-2 d-flex gap-2">
+            <button type="submit" class="btn btn-primary w-100">Search</button>
+        </div>
+    </div>
+
+    <div class="mt-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <button
+            class="btn btn-sm btn-outline-light"
+            type="button"
+            data-bs-toggle="collapse"
+            data-bs-target="#advancedFeedFilters"
+            aria-expanded="{% if filters.subcategory or filters.brand_model or filters.color or filters.location or filters.date_from or filters.date_to %}true{% else %}false{% endif %}"
+        >
+            More Filters (Subcategory, Brand, Color, Location, Dates)
+        </button>
+        {% if has_active_filters %}
+            <a href="{% url 'lost-feed' %}" class="small text-warning text-decoration-none pm-mono">Reset Filters &times;</a>
+        {% endif %}
+    </div>
+
+    <div
+        class="collapse {% if filters.subcategory or filters.brand_model or filters.color or filters.location or filters.date_from or filters.date_to %}show{% endif %} mt-3 pt-3 border-top border-secondary border-opacity-25"
+        id="advancedFeedFilters"
+    >
+        <div class="row g-3">
+            <div class="col-md-4 col-lg-2">
+                <label for="feed-subcategory" class="form-label small">Subcategory</label>
+                <input type="text" id="feed-subcategory" name="subcategory" value="{{ filters.subcategory }}" class="form-control" placeholder="e.g., Wallet">
+            </div>
+            <div class="col-md-4 col-lg-2">
+                <label for="feed-brand" class="form-label small">Brand / Issuer</label>
+                <input type="text" id="feed-brand" name="brand_model" value="{{ filters.brand_model }}" class="form-control" placeholder="e.g., Fossil">
+            </div>
+            <div class="col-md-4 col-lg-2">
+                <label for="feed-color" class="form-label small">Color</label>
+                <input type="text" id="feed-color" name="color" value="{{ filters.color }}" class="form-control" placeholder="e.g., Black">
+            </div>
+            <div class="col-md-4 col-lg-2">
+                <label for="feed-location" class="form-label small">Location</label>
+                <input type="text" id="feed-location" name="location" value="{{ filters.location }}" class="form-control" placeholder="e.g., Library">
+            </div>
+            <div class="col-md-4 col-lg-2">
+                <label for="feed-date-from" class="form-label small">Lost From</label>
+                <input type="date" id="feed-date-from" name="date_from" value="{{ filters.date_from }}" class="form-control">
+            </div>
+            <div class="col-md-4 col-lg-2">
+                <label for="feed-date-to" class="form-label small">Lost To</label>
+                <input type="date" id="feed-date-to" name="date_to" value="{{ filters.date_to }}" class="form-control">
+            </div>
+        </div>
+    </div>
+</form>
+
+{% if feed_items %}
+    <div class="d-flex justify-content-between align-items-center mb-3 small text-muted pm-mono">
+        <span>Showing {{ page_obj.start_index }}&ndash;{{ page_obj.end_index }} of {{ page_obj.paginator.count }} active lost report(s)</span>
+        <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+    </div>
+
+    <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4 mb-4">
+        {% for item in feed_items %}
+            {% with report=item.report %}
+            <div class="col">
+                <div class="card pm-card-interactive h-100 d-flex flex-column">
+                    {% if item.show_image %}
+                        <img
+                            src="{{ report.image.url }}"
+                            alt="{{ report.title }}"
+                            class="w-100"
+                            style="height: 190px; object-fit: cover; border-bottom: 1px solid var(--pm-border);"
+                        >
+                    {% else %}
+                        <div
+                            class="p-3 pm-subcard d-flex justify-content-between align-items-center"
+                            style="min-height: 54px; border-left: 0; border-right: 0; border-top: 0;"
+                        >
+                            <span class="pm-mono small text-muted">#{{ report.pk }} &bull; {{ report.display_category }}</span>
+                            {% if report.is_sensitive_category or report.category == 'CASH' or report.category == 'WALLETS' %}
+                                <span class="badge bg-secondary">Photo Protected</span>
+                            {% endif %}
+                        </div>
+                    {% endif %}
+
+                    <div class="p-4 d-flex flex-column flex-grow-1">
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-1 mb-2">
+                            <span class="badge pm-badge-accent">{{ report.display_category }}</span>
+                            {% if item.is_own_report %}
+                                <span class="badge bg-info text-dark">Your Report</span>
+                            {% else %}
+                                <span class="badge bg-danger">LOST #{{ report.pk }}</span>
+                            {% endif %}
+                        </div>
+
+                        <h2 class="h5 fw-bold mb-2">{{ report.title }}</h2>
+                        <p class="small text-muted mb-3">{{ report.description|truncatewords:22 }}</p>
+
+                        <div class="small mb-3 text-muted">
+                            {% if report.item_subcategory %}
+                                <div><strong class="text-light">Type:</strong> {{ report.item_subcategory }}</div>
+                            {% endif %}
+                            {% if report.brand_model %}
+                                <div><strong class="text-light">Brand/Issuer:</strong> {{ report.brand_model }}</div>
+                            {% endif %}
+                            {% if report.color %}
+                                <div><strong class="text-light">Color:</strong> {{ report.color }}</div>
+                            {% endif %}
+                            <div><strong class="text-light">Location:</strong> {{ report.location }}</div>
+                            <div><strong class="text-light">Lost:</strong> {{ report.event_datetime|date:"M d, Y" }}</div>
+                            <div><strong class="text-light">Reported:</strong> {{ report.created_at|date:"M d, Y" }}</div>
+                        </div>
+
+                        <div class="mt-auto pt-3 border-top border-secondary border-opacity-25 d-flex flex-wrap gap-2 justify-content-between">
+                            <a
+                                href="{% url 'lost-feed-detail' report.pk %}{% if active_query %}?back={{ active_query|urlencode }}{% endif %}"
+                                class="btn btn-sm btn-outline-light"
+                            >
+                                View details
+                            </a>
+                            {% if not item.is_own_report %}
+                                <a
+                                    href="{% url 'report-create' %}?found_for={{ report.pk }}"
+                                    class="btn btn-sm btn-primary"
+                                >
+                                    I found this item
+                                </a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endwith %}
+        {% endfor %}
+    </div>
+
+    {% if page_obj.paginator.num_pages > 1 %}
+        <nav aria-label="Feed pagination">
+            <ul class="pagination justify-content-center">
+                {% if page_obj.has_previous %}
+                    <li class="page-item">
+                        <a
+                            class="page-link bg-dark text-light border-secondary"
+                            href="?{% if active_query %}{{ active_query }}&{% endif %}page={{ page_obj.previous_page_number }}"
+                        >
+                            &laquo; Previous
+                        </a>
+                    </li>
+                {% endif %}
+                <li class="page-item disabled">
+                    <span class="page-link bg-dark text-warning border-secondary pm-mono">
+                        Page {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}
+                    </span>
+                </li>
+                {% if page_obj.has_next %}
+                    <li class="page-item">
+                        <a
+                            class="page-link bg-dark text-light border-secondary"
+                            href="?{% if active_query %}{{ active_query }}&{% endif %}page={{ page_obj.next_page_number }}"
+                        >
+                            Next &raquo;
+                        </a>
+                    </li>
+                {% endif %}
+            </ul>
+        </nav>
+    {% endif %}
+{% else %}
+    <div class="card p-5 text-center">
+        <div class="pm-eyebrow mb-2">No Matches Found</div>
+        {% if filters.location %}
+            <h2 class="h4 fw-bold mb-2">No results for the selected location</h2>
+        {% elif filters.category %}
+            <h2 class="h4 fw-bold mb-2">No reports in this category</h2>
+        {% elif has_active_filters %}
+            <h2 class="h4 fw-bold mb-2">No search results matched your filters</h2>
+        {% else %}
+            <h2 class="h4 fw-bold mb-2">No lost items available right now</h2>
+        {% endif %}
+        <p class="text-muted mb-4">
+            Try broadening your keywords, adjusting the date range, or resetting active filters.
+        </p>
+        <div>
+            {% if has_active_filters %}
+                <a href="{% url 'lost-feed' %}" class="pm-btn-yellow">Reset Filters</a>
+            {% else %}
+                <a href="{% url 'report-create' %}" class="pm-btn-outline">Submit a Report</a>
+            {% endif %}
+        </div>
+    </div>
+{% endif %}
+{% endblock %}

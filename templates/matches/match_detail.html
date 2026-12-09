@@ -1,0 +1,289 @@
+{% extends "base.html" %}
+
+{% block title %}Match #{{ match.pk }} — Trackify{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+    <div>
+        <a href="{% url 'match-list' %}" class="text-decoration-none small">&larr; Back to Matches</a>
+        <h1 class="h3 fw-bold mt-1 mb-0">
+            Match #{{ match.pk }}
+            <span class="badge {% if match.match_level == 'STRONG' %}bg-success{% elif match.match_level == 'POSSIBLE' %}bg-primary{% else %}bg-warning text-dark{% endif %} ms-2">
+                {{ match.score }}% ({{ match.match_level }})
+            </span>
+        </h1>
+    </div>
+    <div>
+        <span class="badge bg-dark fs-6">Status: {{ match.status }}</span>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-md-6">
+        <div class="card p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="badge bg-danger">LOST REPORT</span>
+                <span class="badge bg-secondary">{{ match.lost_report.status }}</span>
+            </div>
+            <h2 class="h5 fw-bold">{{ match.lost_report.title }}</h2>
+            <p class="text-muted small mb-2">
+                Category: {{ match.lost_report.display_category }}{% if match.lost_report.item_subcategory %} ({{ match.lost_report.item_subcategory }}){% endif %} &bull;
+                Location: {{ match.lost_report.location }} &bull;
+                Lost at: {{ match.lost_report.event_datetime|date:"M d, Y H:i" }}
+            </p>
+            <p class="mb-2">{{ match.lost_report.description }}</p>
+            {% if match.lost_report.brand_model %}
+                <div class="small"><strong>Brand / Manufacturer / Issuer:</strong> {{ match.lost_report.brand_model }}</div>
+            {% endif %}
+            {% if match.lost_report.color %}
+                <div class="small"><strong>Color:</strong> {{ match.lost_report.color }}</div>
+            {% endif %}
+            {% if match.lost_report.material %}
+                <div class="small"><strong>Material:</strong> {{ match.lost_report.material }}</div>
+            {% endif %}
+            {% if match.lost_report.distinctive_features %}
+                <div class="small"><strong>Distinctive Characteristics:</strong> {{ match.lost_report.distinctive_features }}</div>
+            {% endif %}
+            {% if match.lost_report.image %}
+                <div class="mt-3">
+                    {% if match.lost_report.is_sensitive_category %}
+                        <div class="small text-warning fw-semibold mb-1">Protected Sensitive Item Photo (Participants Only)</div>
+                    {% endif %}
+                    <img src="{{ match.lost_report.image.url }}" alt="{{ match.lost_report.title }}" class="report-detail-img">
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="badge bg-success">FOUND REPORT</span>
+                <span class="badge bg-secondary">{{ match.found_report.status }}</span>
+            </div>
+            <h2 class="h5 fw-bold">{{ match.found_report.title }}</h2>
+            <p class="text-muted small mb-2">
+                Category: {{ match.found_report.display_category }}{% if match.found_report.item_subcategory %} ({{ match.found_report.item_subcategory }}){% endif %} &bull;
+                Location: {{ match.found_report.location }} &bull;
+                Found at: {{ match.found_report.event_datetime|date:"M d, Y H:i" }}
+            </p>
+            <p class="mb-2">{{ match.found_report.description }}</p>
+            {% if match.found_report.brand_model %}
+                <div class="small"><strong>Brand / Manufacturer / Issuer:</strong> {{ match.found_report.brand_model }}</div>
+            {% endif %}
+            {% if match.found_report.color %}
+                <div class="small"><strong>Color:</strong> {{ match.found_report.color }}</div>
+            {% endif %}
+            {% if match.found_report.material %}
+                <div class="small"><strong>Material:</strong> {{ match.found_report.material }}</div>
+            {% endif %}
+            {% if match.found_report.distinctive_features %}
+                <div class="small"><strong>Distinctive Characteristics:</strong> {{ match.found_report.distinctive_features }}</div>
+            {% endif %}
+            {% if match.found_report.image %}
+                <div class="mt-3">
+                    {% if match.found_report.is_sensitive_category %}
+                        <div class="small text-warning fw-semibold mb-1">Protected Sensitive Item Photo (Participants Only)</div>
+                    {% endif %}
+                    <img src="{{ match.found_report.image.url }}" alt="{{ match.found_report.title }}" class="report-detail-img">
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-6">
+        <div class="card p-4 h-100">
+            <h2 class="h5 fw-bold mb-2">Match Explanation</h2>
+            <p class="small text-muted mb-3">{{ match.confidence_note }}</p>
+            {% if match.coverage_label %}
+                <div class="mb-3">
+                    <span class="badge pm-subcard">{{ match.coverage_label }} ({{ match.evidence_coverage }}%)</span>
+                    {% if match.conflict_penalty > 0 %}
+                        <span class="badge bg-danger ms-1">Conflict penalty: -{{ match.conflict_penalty }}</span>
+                    {% endif %}
+                </div>
+            {% endif %}
+            <div class="mb-3">
+                {% for attr, val in match.attribute_scores.items %}
+                    {% if attr != "visual_breakdown" %}
+                        <div class="mb-2">
+                            <div class="d-flex justify-content-between small">
+                                <span class="text-capitalize">{{ attr }}</span>
+                                <strong>{{ val }}%</strong>
+                            </div>
+                            <div class="progress" style="height: 8px;">
+                                <div class="progress-bar" role="progressbar" style="width: {{ val }}%;"></div>
+                            </div>
+                        </div>
+                    {% endif %}
+                {% endfor %}
+            </div>
+            {% if match.conflicts %}
+                <div class="alert alert-warning py-2 px-3 small mb-3">
+                    <strong>Detected Conflicts:</strong>
+                    <ul class="mb-0 ps-3 mt-1">
+                        {% for conflict in match.conflicts %}
+                            <li>{{ conflict }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            {% endif %}
+            {% if match.matching_reasons %}
+                <ul class="mb-0">
+                    {% for reason in match.matching_reasons %}
+                        <li>{{ reason }}</li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card p-4 h-100">
+            <h2 class="h5 fw-bold mb-3">Verification &amp; Recovery Actions</h2>
+
+            <div class="p-3 pm-subcard mb-3">
+                <div class="pm-eyebrow mb-1" style="color: var(--pm-yellow);">Private Verification Question (set by Finder)</div>
+                <div class="fw-semibold mt-1">{{ match.found_report.verification_question }}</div>
+            </div>
+
+            {% if show_claim_answer %}
+                <div class="p-3 pm-subcard mb-3">
+                    <div class="pm-eyebrow mb-1">Owner's Verification Answer</div>
+                    <div class="mt-1">{{ match.claim_answer }}</div>
+                </div>
+            {% endif %}
+
+            {% if match.claim_fraud_level == 'MEDIUM' and match.claim_fraud_reasons %}
+                <div class="alert alert-warning">
+                    <strong>Claim Risk Notice (MEDIUM):</strong>
+                    <ul class="mb-0 mt-1">
+                        {% for reason in match.claim_fraud_reasons %}
+                            <li>{{ reason }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            {% elif match.claim_fraud_level == 'HIGH' and not match.claim_fraud_reviewed %}
+                <div class="alert alert-danger">
+                    <strong>Claim Blocked for Staff Review (HIGH):</strong>
+                    <ul class="mb-0 mt-1">
+                        {% for reason in match.claim_fraud_reasons %}
+                            <li>{{ reason }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            {% endif %}
+
+            {% if can_claim %}
+                <form method="post" action="{% url 'match-claim' match.pk %}" class="mb-3">
+                    {% csrf_token %}
+                    <div class="mb-2">
+                        <label for="{{ claim_form.answer.id_for_label }}" class="form-label fw-semibold">Your Verification Answer</label>
+                        {{ claim_form.answer }}
+                    </div>
+                    <button type="submit" class="btn btn-primary">Submit Claim</button>
+                </form>
+            {% endif %}
+
+            {% if can_decline %}
+                <form method="post" action="{% url 'match-decline' match.pk %}" class="mb-3">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-outline-danger btn-sm">Decline This Suggestion</button>
+                </form>
+            {% endif %}
+
+            {% if can_respond %}
+                <div class="d-flex gap-2 mb-3">
+                    <form method="post" action="{% url 'match-respond' match.pk %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="decision" value="accept">
+                        <button type="submit" class="btn btn-success">Accept Claim</button>
+                    </form>
+                    <form method="post" action="{% url 'match-respond' match.pk %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="decision" value="reject">
+                        <button type="submit" class="btn btn-outline-danger">Reject Claim</button>
+                    </form>
+                </div>
+            {% endif %}
+
+            {% if can_give_owner_consent or can_give_finder_consent %}
+                <div class="mb-3">
+                    <div class="small text-muted mb-2">
+                        Consent status &mdash;
+                        Owner: <strong>{% if match.owner_contact_consent %}Consented{% else %}Pending{% endif %}</strong> |
+                        Finder: <strong>{% if match.finder_contact_consent %}Consented{% else %}Pending{% endif %}</strong>
+                    </div>
+                    <form method="post" action="{% url 'match-contact-consent' match.pk %}">
+                        {% csrf_token %}
+                        <div class="form-check mb-2">
+                            {{ consent_form.consent }}
+                            <label class="form-check-label" for="{{ consent_form.consent.id_for_label }}">
+                                {{ consent_form.consent.label }}
+                            </label>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small" for="{{ consent_form.contact_note.id_for_label }}">
+                                {{ consent_form.contact_note.label }}
+                            </label>
+                            {{ consent_form.contact_note }}
+                        </div>
+                        <button type="submit" class="btn btn-primary">Submit Contact Consent</button>
+                    </form>
+                </div>
+            {% endif %}
+
+            {% if shared_contacts %}
+                <div class="alert alert-success mb-3">
+                    <h3 class="h6 fw-bold mb-2">Shared Contact Details (Mutual Consent Complete)</h3>
+                    <div class="small mb-2">
+                        <strong>Owner ({{ shared_contacts.owner.username }}):</strong>
+                        {{ shared_contacts.owner.email }}
+                        {% if shared_contacts.owner.contact_note %}
+                            <br><em>Note:</em> {{ shared_contacts.owner.contact_note }}
+                        {% endif %}
+                    </div>
+                    <div class="small">
+                        <strong>Finder ({{ shared_contacts.finder.username }}):</strong>
+                        {{ shared_contacts.finder.email }}
+                        {% if shared_contacts.finder.contact_note %}
+                            <br><em>Note:</em> {{ shared_contacts.finder.contact_note }}
+                        {% endif %}
+                    </div>
+                </div>
+            {% endif %}
+
+            {% if can_mark_handover %}
+                <form method="post" action="{% url 'match-handover-mark' match.pk %}" class="mb-3">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-warning">Mark Item as Handed Over</button>
+                </form>
+            {% endif %}
+
+            {% if can_confirm_receipt %}
+                <form method="post" action="{% url 'match-handover-confirm' match.pk %}" class="mb-3">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-success">Confirm Item Receipt &amp; Complete Recovery</button>
+                </form>
+            {% endif %}
+
+            {% if match.status == 'COMPLETED' %}
+                <div class="alert alert-success mb-3">
+                    <strong>Recovery Completed!</strong>
+                    Handed over at {{ match.finder_handed_over_at|date:"M d, Y H:i" }};
+                    received at {{ match.owner_received_at|date:"M d, Y H:i" }}.
+                </div>
+            {% endif %}
+
+            {% if can_cancel %}
+                <form method="post" action="{% url 'match-cancel' match.pk %}" class="mt-2">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-outline-secondary btn-sm">Cancel Active Claim</button>
+                </form>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

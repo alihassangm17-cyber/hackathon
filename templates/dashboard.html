@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard — Trackify{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-end flex-wrap gap-3 mb-5 pb-3 border-bottom border-secondary border-opacity-25">
+    <div>
+        <div class="pm-eyebrow mb-1">Overview</div>
+        <h1 class="h2 fw-bold mb-1" style="letter-spacing: -0.02em;">Recovery Dashboard</h1>
+        <p class="text-muted mb-0">Live database summary of your reports, ranked matches, and recovery actions.</p>
+    </div>
+    <a href="{% url 'report-create' %}" class="pm-btn-yellow">+ Submit New Report <span>&rarr;</span></a>
+</div>
+
+<div class="row g-3 mb-5">
+    <div class="col-6 col-md-3">
+        <div class="card stat-card p-3">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="pm-eyebrow">Total Reports</span>
+                <span class="pm-mono small text-muted">01</span>
+            </div>
+            <div class="stat-value">{{ stats.total_reports }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card stat-card p-3">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="pm-eyebrow">Lost Reports</span>
+                <span class="pm-mono small text-muted">02</span>
+            </div>
+            <div class="stat-value text-danger">{{ stats.lost_reports }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card stat-card p-3">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="pm-eyebrow">Found Reports</span>
+                <span class="pm-mono small text-muted">03</span>
+            </div>
+            <div class="stat-value text-success">{{ stats.found_reports }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card stat-card p-3">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="pm-eyebrow">Potential Matches</span>
+                <span class="pm-mono small text-muted">04</span>
+            </div>
+            <div class="stat-value" style="color: var(--pm-yellow);">{{ stats.potential_matches }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4">
+        <div class="card stat-card p-3">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="pm-eyebrow">Claims Awaiting Response</span>
+                <span class="pm-mono small text-muted">05</span>
+            </div>
+            <div class="stat-value text-warning">{{ stats.claims_awaiting_response }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4">
+        <div class="card stat-card p-3">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="pm-eyebrow">Unread Notifications</span>
+                <span class="pm-mono small text-muted">06</span>
+            </div>
+            <div class="stat-value text-info">{{ stats.unread_notifications }}</div>
+        </div>
+    </div>
+    <div class="col-12 col-md-4">
+        <div class="card stat-card p-3">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="pm-eyebrow">Completed Recoveries</span>
+                <span class="pm-mono small text-muted">07</span>
+            </div>
+            <div class="stat-value text-success">{{ stats.completed_recoveries }}</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h2 class="h5 fw-bold mb-0">Recent Reports</h2>
+                <a href="{% url 'my-reports' %}" class="btn btn-sm btn-outline-light">View All</a>
+            </div>
+            {% if recent_reports %}
+                <div class="list-group list-group-flush">
+                    {% for report in recent_reports %}
+                        <div class="list-group-item px-0 d-flex justify-content-between align-items-center gap-2">
+                            <div>
+                                <span class="badge {% if report.report_type == 'LOST' %}bg-danger{% else %}bg-success{% endif %} me-1">
+                                    {{ report.report_type }}
+                                </span>
+                                <strong>{{ report.title }}</strong>
+                                <div class="small text-muted">
+                                    {{ report.display_category }}{% if report.item_subcategory %} ({{ report.item_subcategory }}){% endif %}
+                                    &bull; {{ report.location }}
+                                </div>
+                            </div>
+                            <span class="badge bg-secondary">{{ report.status }}</span>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p class="text-muted mb-0">You have not submitted any reports yet.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h2 class="h5 fw-bold mb-0">Recent Recovery Activity</h2>
+                <a href="{% url 'match-list' %}" class="btn btn-sm btn-outline-light">View Matches</a>
+            </div>
+            {% if recent_matches %}
+                <div class="list-group list-group-flush">
+                    {% for match in recent_matches %}
+                        <a href="{% url 'match-detail' match.pk %}" class="list-group-item list-group-item-action px-0 d-flex justify-content-between align-items-center gap-2">
+                            <div>
+                                <strong>{{ match.lost_report.title }}</strong>
+                                <span class="text-muted">&harr;</span>
+                                <span>{{ match.found_report.title }}</span>
+                                <div class="small text-muted">Score: {{ match.score }}% ({{ match.match_level }})</div>
+                            </div>
+                            <span class="badge pm-badge-accent">{{ match.status }}</span>
+                        </a>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p class="text-muted mb-0">No active matches or recoveries yet.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

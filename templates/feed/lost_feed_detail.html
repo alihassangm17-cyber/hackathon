@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+
+{% block title %}{{ report.title }} — Discover Lost Items{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <a href="{% url 'lost-feed' %}{% if back_query %}?{{ back_query }}{% endif %}" class="text-decoration-none small pm-mono">
+        &larr; Back to Lost Items Feed
+    </a>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card p-4 p-lg-5">
+            <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+                <div class="d-flex flex-wrap gap-2">
+                    <span class="badge bg-danger">LOST #{{ report.pk }}</span>
+                    <span class="badge pm-badge-accent">{{ report.display_category }}</span>
+                    {% if report.item_subcategory %}
+                        <span class="badge pm-subcard">{{ report.item_subcategory }}</span>
+                    {% endif %}
+                    {% if is_own_report %}
+                        <span class="badge bg-info text-dark">Your Report</span>
+                    {% endif %}
+                </div>
+                <span class="badge bg-secondary">{{ report.status }}</span>
+            </div>
+
+            <h1 class="h2 fw-bold mb-3">{{ report.title }}</h1>
+            <p class="mb-4" style="line-height: 1.7;">{{ report.description }}</p>
+
+            <div class="row g-3 p-3 pm-subcard mb-4">
+                <div class="col-sm-6">
+                    <div class="pm-eyebrow">Location Lost</div>
+                    <div>{{ report.location }}</div>
+                </div>
+                <div class="col-sm-6">
+                    <div class="pm-eyebrow">Lost Event Date</div>
+                    <div>{{ report.event_datetime|date:"M d, Y H:i" }}</div>
+                </div>
+                {% if report.brand_model %}
+                    <div class="col-sm-6">
+                        <div class="pm-eyebrow">Brand / Manufacturer / Issuer</div>
+                        <div>{{ report.brand_model }}</div>
+                    </div>
+                {% endif %}
+                {% if report.color %}
+                    <div class="col-sm-6">
+                        <div class="pm-eyebrow">Color</div>
+                        <div>{{ report.color }}</div>
+                    </div>
+                {% endif %}
+                {% if report.material %}
+                    <div class="col-sm-6">
+                        <div class="pm-eyebrow">Material</div>
+                        <div>{{ report.material }}</div>
+                    </div>
+                {% endif %}
+                {% if report.distinctive_features %}
+                    <div class="col-12">
+                        <div class="pm-eyebrow">Distinctive Characteristics</div>
+                        <div>{{ report.distinctive_features }}</div>
+                    </div>
+                {% endif %}
+            </div>
+
+            {% if show_image %}
+                <div>
+                    <div class="pm-eyebrow mb-2">Item Photograph</div>
+                    <img src="{{ report.image.url }}" alt="{{ report.title }}" class="report-detail-img">
+                </div>
+            {% elif report.image %}
+                <div class="alert alert-info mb-0 small">
+                    Uploaded photograph is hidden in the community feed to protect owner privacy.
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card p-4">
+            <div class="pm-eyebrow mb-2">Next Step</div>
+            {% if is_own_report %}
+                <h2 class="h5 fw-bold mb-2">This Is Your Report</h2>
+                <p class="small text-muted mb-3">
+                    Manage your reports and review any automatic match suggestions from your dashboard.
+                </p>
+                <a href="{% url 'my-reports' %}" class="pm-btn-outline w-100">Go to My Reports</a>
+            {% else %}
+                <h2 class="h5 fw-bold mb-2">Recognize This Item?</h2>
+                <p class="small text-muted mb-3">
+                    Submit your own FOUND report with your independently observed details and a private verification
+                    question. Trackify's matching engine will evaluate and notify the owner safely.
+                </p>
+                <a href="{% url 'report-create' %}?found_for={{ report.pk }}" class="pm-btn-yellow w-100 mb-3">
+                    I found this item <span>&rarr;</span>
+                </a>
+                <p class="small text-muted mb-0">
+                    Reporter contact details remain private until ownership verification and mutual consent are complete.
+                </p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

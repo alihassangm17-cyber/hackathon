@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+
+{% block title %}Matches — Trackify{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="h3 fw-bold mb-1">Matches &amp; Recovery</h1>
+        <p class="text-muted mb-0">Ranked potential matches and active verification workflows.</p>
+    </div>
+</div>
+
+{% if matches %}
+    <div class="row g-4">
+        {% for match in matches %}
+            <div class="col-lg-6">
+                <div class="card p-4 h-100">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div>
+                            <span class="badge {% if match.match_level == 'STRONG' %}bg-success{% elif match.match_level == 'POSSIBLE' %}bg-primary{% else %}bg-warning text-dark{% endif %} score-pill">
+                                {{ match.score }}% &mdash; {{ match.match_level }}
+                            </span>
+                        </div>
+                        <span class="badge bg-secondary">{{ match.status }}</span>
+                    </div>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <div class="p-3 pm-subcard h-100">
+                                <span class="badge bg-danger mb-1">LOST</span>
+                                <div class="fw-semibold">{{ match.lost_report.title }}</div>
+                                <div class="small text-muted">
+                                    {{ match.lost_report.display_category }}{% if match.lost_report.item_subcategory %} ({{ match.lost_report.item_subcategory }}){% endif %}
+                                </div>
+                                <div class="small text-muted">{{ match.lost_report.location }}</div>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="p-3 pm-subcard h-100">
+                                <span class="badge bg-success mb-1">FOUND</span>
+                                <div class="fw-semibold">{{ match.found_report.title }}</div>
+                                <div class="small text-muted">
+                                    {{ match.found_report.display_category }}{% if match.found_report.item_subcategory %} ({{ match.found_report.item_subcategory }}){% endif %}
+                                </div>
+                                <div class="small text-muted">{{ match.found_report.location }}</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {% if match.attribute_scores %}
+                        <div class="mb-3">
+                            <div class="small fw-semibold text-muted mb-1">Attribute Score Breakdown</div>
+                            <div class="d-flex flex-wrap gap-1">
+                                {% for attr, val in match.attribute_scores.items %}
+                                    {% if attr != "visual_breakdown" %}
+                                        <span class="badge pm-subcard">{{ attr }}: {{ val }}</span>
+                                    {% endif %}
+                                {% endfor %}
+                            </div>
+                        </div>
+                    {% endif %}
+
+                    {% if match.matching_reasons %}
+                        <div class="mb-3">
+                            <div class="small fw-semibold text-muted mb-1">Why This Matched</div>
+                            <ul class="small mb-0 ps-3">
+                                {% for reason in match.matching_reasons %}
+                                    <li>{{ reason }}</li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                    {% endif %}
+
+                    <div class="mt-auto pt-2 d-flex justify-content-between align-items-center">
+                        <span class="small text-muted">{{ match.confidence_note }}</span>
+                        <a href="{% url 'match-detail' match.pk %}" class="btn btn-primary btn-sm">Review</a>
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+{% else %}
+    <div class="card p-4 text-center">
+        <p class="text-muted mb-2">No authorized matches available right now.</p>
+        <a href="{% url 'report-create' %}" class="btn btn-primary btn-sm">Submit a Report</a>
+    </div>
+{% endif %}
+{% endblock %}

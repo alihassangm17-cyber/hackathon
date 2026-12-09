@@ -1,0 +1,277 @@
+{% extends "base.html" %}
+
+{% block title %}New Report — Trackify{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-9">
+        <div class="card p-4 p-lg-5">
+            <div class="pm-eyebrow mb-2">Report Intake</div>
+            <h1 class="h3 fw-bold mb-1">Submit Lost or Found Report</h1>
+            <p class="text-muted small mb-4">
+                Choose the item category and type to see tailored description tips. All reports are screened with
+                heuristic safety checks and compared automatically against opposite-type reports.
+            </p>
+
+            {% if found_for_report %}
+                <div class="alert alert-info mb-4">
+                    <div class="pm-eyebrow mb-1">Responding to Lost Item #{{ found_for_report.pk }}</div>
+                    <strong>{{ found_for_report.title }}</strong> ({{ found_for_report.display_category }})<br>
+                    <span class="small">
+                        Please enter your own independently observed description, found location, found date/time, and a
+                        private verification question that only the genuine owner can answer.
+                    </span>
+                </div>
+            {% endif %}
+
+            <form method="post" enctype="multipart/form-data" novalidate>
+                {% csrf_token %}
+                {% if found_for_report %}
+                    <input type="hidden" name="found_for" value="{{ found_for_report.pk }}">
+                {% endif %}
+                {% if form.non_field_errors %}
+                    <div class="alert alert-danger">{{ form.non_field_errors }}</div>
+                {% endif %}
+
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label for="{{ form.report_type.id_for_label }}" class="form-label fw-semibold">1. {{ form.report_type.label }} *</label>
+                        {{ form.report_type }}
+                        {% if form.report_type.errors %}<div class="text-danger small">{{ form.report_type.errors }}</div>{% endif %}
+                    </div>
+                    <div class="col-md-6">
+                        <label for="{{ form.category.id_for_label }}" class="form-label fw-semibold">2. {{ form.category.label }} *</label>
+                        {{ form.category }}
+                        {% if form.category.errors %}<div class="text-danger small">{{ form.category.errors }}</div>{% endif %}
+                    </div>
+
+                    <div class="col-md-6" id="custom-category-group" style="display: none;">
+                        <label for="{{ form.custom_category.id_for_label }}" class="form-label fw-semibold">{{ form.custom_category.label }} *</label>
+                        {{ form.custom_category }}
+                        <div class="form-text">Required when selecting Other Belongings so matching stays accurate.</div>
+                        {% if form.custom_category.errors %}<div class="text-danger small">{{ form.custom_category.errors }}</div>{% endif %}
+                    </div>
+
+                    <div class="col-md-6">
+                        <label for="{{ form.item_subcategory.id_for_label }}" class="form-label fw-semibold">3. {{ form.item_subcategory.label }}</label>
+                        {{ form.item_subcategory }}
+                        <datalist id="subcategory-datalist"></datalist>
+                        <div class="form-text">Pick a suggested type or enter your own specific item type.</div>
+                        {% if form.item_subcategory.errors %}<div class="text-danger small">{{ form.item_subcategory.errors }}</div>{% endif %}
+                    </div>
+
+                    <div class="col-12" id="sensitive-warning-box" style="display: none;">
+                        <div class="alert alert-warning mb-0" id="sensitive-warning-text"></div>
+                    </div>
+
+                    <div class="col-12" id="category-guidance-box">
+                        <div class="p-3 pm-subcard">
+                            <div class="pm-eyebrow mb-2" style="color: var(--pm-yellow);">Helpful Details for This Category</div>
+                            <ul class="small text-muted mb-0 ps-3" id="category-guidance-list"></ul>
+                        </div>
+                    </div>
+
+                    <div class="col-12">
+                        <label for="{{ form.title.id_for_label }}" class="form-label fw-semibold">4. {{ form.title.label }} *</label>
+                        {{ form.title }}
+                        {% if form.title.errors %}<div class="text-danger small">{{ form.title.errors }}</div>{% endif %}
+                    </div>
+
+                    <div class="col-12">
+                        <label for="{{ form.description.id_for_label }}" class="form-label">{{ form.description.label }} *</label>
+                        {{ form.description }}
+                        {% if form.description.errors %}<div class="text-danger small">{{ form.description.errors }}</div>{% endif %}
+                    </div>
+
+                    <div class="col-md-4">
+                        <label for="{{ form.brand_model.id_for_label }}" class="form-label">{{ form.brand_model.label }}</label>
+                        {{ form.brand_model }}
+                        {% if form.brand_model.errors %}<div class="text-danger small">{{ form.brand_model.errors }}</div>{% endif %}
+                    </div>
+                    <div class="col-md-4">
+                        <label for="{{ form.color.id_for_label }}" class="form-label">{{ form.color.label }}</label>
+                        {{ form.color }}
+                        {% if form.color.errors %}<div class="text-danger small">{{ form.color.errors }}</div>{% endif %}
+                    </div>
+                    <div class="col-md-4">
+                        <label for="{{ form.material.id_for_label }}" class="form-label">{{ form.material.label }}</label>
+                        {{ form.material }}
+                        {% if form.material.errors %}<div class="text-danger small">{{ form.material.errors }}</div>{% endif %}
+                    </div>
+
+                    <div class="col-12">
+                        <label for="{{ form.distinctive_features.id_for_label }}" class="form-label">{{ form.distinctive_features.label }}</label>
+                        {{ form.distinctive_features }}
+                        {% if form.distinctive_features.errors %}<div class="text-danger small">{{ form.distinctive_features.errors }}</div>{% endif %}
+                    </div>
+
+                    <div class="col-md-6">
+                        <label for="{{ form.location.id_for_label }}" class="form-label">{{ form.location.label }} *</label>
+                        {{ form.location }}
+                        {% if form.location.errors %}<div class="text-danger small">{{ form.location.errors }}</div>{% endif %}
+                    </div>
+                    <div class="col-md-6">
+                        <label for="{{ form.event_datetime.id_for_label }}" class="form-label">Event Date &amp; Time *</label>
+                        {{ form.event_datetime }}
+                        {% if form.event_datetime.errors %}<div class="text-danger small">{{ form.event_datetime.errors }}</div>{% endif %}
+                    </div>
+
+                    <div class="col-12">
+                        <label for="{{ form.image.id_for_label }}" class="form-label">{{ form.image.label }} (max 5 MB; restricted to authorized match participants)</label>
+                        {{ form.image }}
+                        <div class="form-text" id="image-privacy-hint">
+                            For sensitive documents or payment cards, cover or blur complete identity/card numbers before uploading.
+                        </div>
+                        {% if form.image.errors %}<div class="text-danger small">{{ form.image.errors }}</div>{% endif %}
+                    </div>
+
+                    <div class="col-12" id="lost-feed-options">
+                        <div class="p-3 pm-subcard">
+                            <div class="pm-eyebrow mb-2">Community Discovery Feed Privacy</div>
+                            <div class="form-check mb-2">
+                                {{ form.is_feed_visible }}
+                                <label class="form-check-label small" for="{{ form.is_feed_visible.id_for_label }}">
+                                    {{ form.is_feed_visible.label }}
+                                </label>
+                            </div>
+                            <div class="form-check">
+                                {{ form.show_image_in_feed }}
+                                <label class="form-check-label small" for="{{ form.show_image_in_feed.id_for_label }}">
+                                    {{ form.show_image_in_feed.label }}
+                                </label>
+                            </div>
+                            <div class="form-text">
+                                Photographs for Documents, Payment Cards, Cash, and Wallets are never shown in the community feed.
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-12" id="verification-question-group">
+                        <label for="{{ form.verification_question.id_for_label }}" class="form-label fw-semibold">
+                            Private Verification Question (Required for FOUND reports)
+                        </label>
+                        {{ form.verification_question }}
+                        <div class="form-text">
+                            Ask a question about a detail only the genuine owner would know. Never store sensitive card/ID numbers or expected answers.
+                        </div>
+                        {% if form.verification_question.errors %}
+                            <div class="text-danger small">{{ form.verification_question.errors }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="mt-4 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary">Submit Report</button>
+                    <a href="{% url 'dashboard' %}" class="btn btn-outline-secondary">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{{ subcategory_suggestions|json_script:"subcategory-suggestions-data" }}
+{{ category_guidance|json_script:"category-guidance-data" }}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    const reportTypeSelect = document.getElementById("id_report_type");
+    const categorySelect = document.getElementById("id_category");
+    const customCategoryGroup = document.getElementById("custom-category-group");
+    const customCategoryInput = document.getElementById("id_custom_category");
+    const subcategoryDatalist = document.getElementById("subcategory-datalist");
+    const questionGroup = document.getElementById("verification-question-group");
+    const feedOptionsGroup = document.getElementById("lost-feed-options");
+    const questionInput = document.getElementById("id_verification_question");
+    const warningBox = document.getElementById("sensitive-warning-box");
+    const warningText = document.getElementById("sensitive-warning-text");
+    const guidanceList = document.getElementById("category-guidance-list");
+    const titleInput = document.getElementById("id_title");
+    const brandInput = document.getElementById("id_brand_model");
+    const materialInput = document.getElementById("id_material");
+
+    const suggestionsData = JSON.parse(
+        document.getElementById("subcategory-suggestions-data").textContent
+    );
+    const guidanceData = JSON.parse(
+        document.getElementById("category-guidance-data").textContent
+    );
+
+    function toggleVerificationQuestion() {
+        if (!reportTypeSelect || !questionGroup) return;
+        const isFound = reportTypeSelect.value === "FOUND";
+        questionGroup.style.display = isFound ? "block" : "none";
+        if (feedOptionsGroup) {
+            feedOptionsGroup.style.display = isFound ? "none" : "block";
+        }
+        if (!isFound && questionInput) {
+            questionInput.value = "";
+        }
+    }
+
+    function updateCategoryContext() {
+        if (!categorySelect) return;
+        const cat = categorySelect.value;
+
+        // Custom category visibility for OTHER
+        const isOther = cat === "OTHER";
+        if (customCategoryGroup) {
+            customCategoryGroup.style.display = isOther ? "block" : "none";
+            if (!isOther && customCategoryInput) {
+                customCategoryInput.value = "";
+            }
+        }
+
+        // Subcategory datalist suggestions
+        if (subcategoryDatalist) {
+            subcategoryDatalist.innerHTML = "";
+            const items = suggestionsData[cat] || [];
+            items.forEach(function (label) {
+                const option = document.createElement("option");
+                option.value = label;
+                subcategoryDatalist.appendChild(option);
+            });
+        }
+
+        // Guidance hints, placeholders, and sensitive warnings
+        const info = guidanceData[cat] || {};
+        if (guidanceList) {
+            guidanceList.innerHTML = "";
+            (info.hints || []).forEach(function (hint) {
+                const li = document.createElement("li");
+                li.textContent = hint;
+                guidanceList.appendChild(li);
+            });
+        }
+        if (titleInput && info.title_placeholder) {
+            titleInput.placeholder = info.title_placeholder;
+        }
+        if (brandInput && info.brand_placeholder) {
+            brandInput.placeholder = info.brand_placeholder;
+        }
+        if (materialInput && info.material_placeholder) {
+            materialInput.placeholder = info.material_placeholder;
+        }
+        if (warningBox && warningText) {
+            if (info.sensitive_warning) {
+                warningText.textContent = info.sensitive_warning;
+                warningBox.style.display = "block";
+            } else {
+                warningText.textContent = "";
+                warningBox.style.display = "none";
+            }
+        }
+    }
+
+    if (reportTypeSelect) {
+        reportTypeSelect.addEventListener("change", toggleVerificationQuestion);
+        toggleVerificationQuestion();
+    }
+    if (categorySelect) {
+        categorySelect.addEventListener("change", updateCategoryContext);
+        updateCategoryContext();
+    }
+})();
+</script>
+{% endblock %}

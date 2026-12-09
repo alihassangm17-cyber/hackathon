@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+
+{% block title %}Login — Trackify{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center py-4">
+    <div class="col-md-5">
+        <div class="card p-4 p-lg-5">
+            <div class="pm-eyebrow mb-2">Authentication</div>
+            <h1 class="h3 fw-bold mb-4">Sign In to Trackify</h1>
+            <form method="post" novalidate>
+                {% csrf_token %}
+                {% if form.non_field_errors %}
+                    <div class="alert alert-danger">{{ form.non_field_errors }}</div>
+                {% endif %}
+                <div class="mb-3">
+                    <label for="{{ form.username.id_for_label }}" class="form-label">Username</label>
+                    {{ form.username }}
+                    {% if form.username.errors %}<div class="text-danger small">{{ form.username.errors }}</div>{% endif %}
+                </div>
+                <div class="mb-3">
+                    <label for="{{ form.password.id_for_label }}" class="form-label">Password</label>
+                    {{ form.password }}
+                    {% if form.password.errors %}<div class="text-danger small">{{ form.password.errors }}</div>{% endif %}
+                </div>
+                <button type="submit" class="btn btn-primary w-100">Login</button>
+            </form>
+            <p class="small text-muted text-center mt-3 mb-0">
+                Don't have an account? <a href="{% url 'register' %}">Register here</a>.
+            </p>
+        </div>
+    </div>
+</div>
+{% endblock %}

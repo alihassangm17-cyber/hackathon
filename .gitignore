@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# Virtual environments
+.venv/
+env/
+venv/
+
+# Environment & database
+.env
+db.sqlite3
+db.sqlite3-journal
+
+# Media uploads
+media/
+
+# Local nested repo clones
+AWS/
+hackathon/
+
+# IDE
+.vscode/
+.idea/
+*.swp
